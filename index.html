@@ -1,0 +1,149 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#050505"><title>Life Mosaic</title>
+<style>
+:root{--bg:#050505;--c:#121010;--c2:#1c1815;--b:#2e2620;--t:#f4ece4;--t2:#9a8a7c;--a:#ff7a1a;--g:#ffb347;--o:#ff7a1a}
+*{box-sizing:border-box;margin:0;padding:0}body{background:var(--bg);color:var(--t);font:14px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(64px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:22px;margin-bottom:12px;color:var(--a);letter-spacing:-.3px}h2{font-size:12px;color:var(--t2);text-transform:uppercase;letter-spacing:.6px;margin:0 0 10px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin-bottom:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:10px 0;background:none;border:0;color:var(--t2);font-size:11px}nav button b{display:block;font-size:18px;font-weight:400}nav .on{color:var(--a)}nav{background:#0a0807}.card{box-shadow:0 0 0 1px rgba(255,122,26,.04)}input:focus,textarea:focus{outline:0;border-color:var(--a)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--b)}.row:last-child{border:0}
+.st{display:flex;gap:4px}.st button{width:34px;height:34px;border-radius:8px;border:1px solid var(--b);background:var(--c2);color:var(--t2)}.st .s{background:var(--a);color:#120a02;border-color:var(--a);font-weight:700}
+input,textarea{width:100%;padding:10px;background:var(--c2);border:1px solid var(--b);border-radius:8px;color:var(--t);font:inherit}
+.btn{padding:11px 16px;border-radius:10px;border:0;background:linear-gradient(135deg,#ff7a1a,#ff9d3d);color:#120a02;font-weight:600;width:100%}.btn.sec{background:var(--c2);color:var(--t);border:1px solid var(--b)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big{font-size:24px;font-weight:700}.sub{font-size:11px;color:var(--t2)}
+.seg{display:flex;background:var(--c2);border-radius:10px;padding:3px}.seg button{flex:1;padding:7px;border:0;background:none;color:var(--t2);border-radius:8px}.seg .on{background:var(--c);color:var(--t)}
+.hm{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:2px}.hm i{aspect-ratio:1;border-radius:2px;background:var(--c2)}
+.nv{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.nv button{width:34px;height:34px;border-radius:50%;border:1px solid var(--b);background:var(--c2);color:var(--t)}
+label{font-size:11px;color:var(--t2);display:block;margin-bottom:4px}
+.q10{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.q10 button{height:46px;border-radius:10px;border:1px solid var(--b);background:var(--c2);color:var(--t);font-size:16px;font-weight:700}
+.chs{display:flex;flex-wrap:wrap;gap:6px}.chs input{width:auto;flex:1;min-width:100px}.ch{padding:8px 12px;border-radius:20px;border:1px solid var(--b);background:var(--c2);color:var(--t)}
+.ch.s{background:var(--a);color:#120a02;border-color:var(--a);font-weight:700}.g2 input{min-width:0}nav button{font-size:10px}.st button{width:32px}
+</style></head><body><main id="m"></main>
+<nav id="n"></nav>
+<script>
+const K='lifemosaic_offline_v3',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let db={days:{},goal:8,dims:['Coding','Study','Fitness','Relationship','Mood','Finances','Creativity','Social Life']};
+try{const x=JSON.parse(localStorage.getItem(K));if(x&&x.days)db=x}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){alert('Storage full or blocked')}};
+let tab='home',date=dk(new Date()),mode='w',off=0,draft=null;
+const TABS=[['home','🏠','Home'],['log','✍️','Log'],['sleep','😴','Sleep'],['focus','⏱️','Focus'],['reels','📵','Reels'],['more','☰','More']];
+function dur(s){if(!s||!s.bed||!s.wake)return null;const f=t=>{const[a,b]=t.split(':').map(Number);return a*60+b};let d=f(s.wake)-f(s.bed);if(d<=0)d+=1440;return d/60}
+const fh=h=>h==null?'—':Math.floor(h)+'h '+String(Math.round((h%1)*60)).padStart(2,'0')+'m';
+const score=e=>{const v=Object.values((e&&e.r)||{}).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b)/v.length:0};
+function load(){const e=db.days[date]||{};draft={r:{...(e.r||{})},note:e.note||'',sleep:{...(e.sleep||{})}}}
+function render(){
+ $('n').innerHTML=TABS.map(t=>`<button class="${tab==t[0]?'on':''}" onclick="go('${t[0]}')"><b>${t[1]}</b>${t[2]}</button>`).join('');
+ $('m').innerHTML=({home:vHome,log:vLog,sleep:vSleep,focus:vFocus,reels:vReels,more:vMore,mosaic:vMosaic,data:vData})[tab]();
+}
+function go(t){tab=t;if(t=='log')load();if(t=='reels'||t=='home')loadReels();render();scrollTo(0,0)}
+function rate(i,v){const n=db.dims[i];draft.r[n]=draft.r[n]==v?0:v;render()}
+function saveDay(){db.days[date]={r:draft.r,note:draft.note,sleep:draft.sleep};save();alert('Saved ✅')}
+function range(){const t=new Date();
+ if(mode=='w'){const s=new Date(t.getFullYear(),t.getMonth(),t.getDate()-((t.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>new Date(s.getFullYear(),s.getMonth(),s.getDate()+i))}
+ const f=new Date(t.getFullYear(),t.getMonth()+off,1),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();return Array.from({length:n},(_,i)=>new Date(f.getFullYear(),f.getMonth(),i+1))}
+function vSleep(){
+ const days=range(),vals=days.map(d=>({d,v:dur((db.days[dk(d)]||{}).sleep)})),ok=vals.filter(x=>x.v!=null);
+ const avg=ok.length?ok.reduce((a,x)=>a+x.v,0)/ok.length:null,hit=ok.filter(x=>x.v>=db.goal).length;
+ const beds=ok.map(x=>{const[a,b]=db.days[dk(x.d)].sleep.bed.split(':').map(Number);let m=a*60+b;return m<720?m+1440:m});
+ const ab=beds.length?beds.reduce((a,b)=>a+b)/beds.length%1440:null,abs=ab==null?'—':String(Math.floor(ab/60)).padStart(2,'0')+':'+String(Math.round(ab%60)).padStart(2,'0');
+ const W=340,H=170,L=24,B=20,T=8,mx=Math.max(10,Math.ceil(Math.max(0,...ok.map(x=>x.v)))),bw=(W-L)/days.length,y=v=>T+(H-T-B)*(1-v/mx);
+ let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+ for(let g=0;g<=mx;g+=2)svg+=`<line x1="${L}" x2="${W}" y1="${y(g)}" y2="${y(g)}" stroke="#2e2620"/><text x="0" y="${y(g)+3}" font-size="9" fill="#9a8a7c">${g}</text>`;
+ vals.forEach((x,i)=>{const cx=L+i*bw;if(x.v!=null)svg+=`<rect x="${cx+bw*.15}" y="${y(x.v)}" width="${bw*.7}" height="${H-B-y(x.v)}" rx="2" fill="${x.v>=db.goal?'#ff8a1f':x.v<6?'#e5484d':'#8a5a32'}"/>`;
+  if(mode=='w'||i%5==0)svg+=`<text x="${cx+bw/2}" y="${H-6}" font-size="9" text-anchor="middle" fill="#9a8a7c">${mode=='w'?'MTWTFSS'[i]:x.d.getDate()}</text>`});
+ svg+=`<line x1="${L}" x2="${W}" y1="${y(db.goal)}" y2="${y(db.goal)}" stroke="#ffb347" stroke-dasharray="4 3" opacity=".5"/></svg>`;
+ const label=mode=='w'?days[0].toLocaleDateString('en',{month:'short',day:'numeric'})+' – '+days[6].toLocaleDateString('en',{month:'short',day:'numeric'}):days[0].toLocaleDateString('en',{month:'long',year:'numeric'});
+ return `<h1>Sleep</h1><div class="seg" style="margin-bottom:12px"><button class="${mode=='w'?'on':''}" onclick="mode='w';off=0;render()">Weekly</button><button class="${mode=='m'?'on':''}" onclick="mode='m';off=0;render()">Monthly</button></div>
+ <div class="card"><div class="nv"><button onclick="off--;render()">‹</button><b>${label}</b><button onclick="off++;render()" ${off>=0?'disabled style="opacity:.3"':''}>›</button></div>${svg}<div class="sub">Dashed line = goal (${db.goal}h). Orange: goal met · Brown: below goal · Red: under 6h</div></div>
+ <div class="g2"><div class="card"><div class="big">${fh(avg)}</div><div class="sub">Average sleep</div></div><div class="card"><div class="big">${abs}</div><div class="sub">Average bedtime</div></div>
+ <div class="card"><div class="big">${hit}/${ok.length}</div><div class="sub">Nights meeting goal</div></div><div class="card"><div class="big">${avg==null?'—':fh(Math.abs(avg-db.goal))}</div><div class="sub">${avg!=null&&avg<db.goal?'Below goal per night':'Above goal per night'}</div></div></div>`}
+function vMosaic(){
+ const y=new Date().getFullYear(),j=new Date(y,0,1),pad=j.getDay();let cells='<i style="background:none"></i>'.repeat(pad);
+ for(let i=0;i<(y%4?365:366);i++){const k=dk(new Date(y,0,i+1)),s=score(db.days[k]);cells+=`<i title="${k}" style="${s?`background:rgba(255,122,26,${.15+s/5*.85})`:''}"></i>`}
+ const n=Object.keys(db.days).length,tot=Object.values(db.days).map(score).filter(x=>x>0);
+ const bars=db.dims.map(d=>{const v=Object.values(db.days).map(e=>e.r&&e.r[d]).filter(x=>x>0),a=v.length?v.reduce((p,q)=>p+q)/v.length:0;return `<div class="row"><span style="width:110px">${esc(d)}</span><div style="flex:1;height:8px;background:var(--c2);border-radius:4px"><div style="width:${a*20}%;height:100%;background:var(--a);border-radius:4px"></div></div><b>${a?a.toFixed(1):'—'}</b></div>`}).join('');
+ return `<h1>${y} Mosaic</h1><div class="card"><div class="hm" style="grid-template-columns:repeat(${Math.ceil((pad+366)/7)},1fr)">${cells}</div><div class="sub" style="margin-top:8px">${n} days logged · avg ${tot.length?(tot.reduce((a,b)=>a+b)/tot.length).toFixed(1):'—'}/5</div></div><div class="card"><h2>Dimension averages</h2>${bars}</div>`}
+function vData(){return `<h1>Settings & Backup</h1><div class="card"><h2>Sleep goal (hours)</h2><input type="number" min="4" max="12" step="0.5" value="${db.goal}" onchange="db.goal=+this.value||8;save()"></div>
+ <div class="card"><h2>Dimensions</h2>${db.dims.map((d,i)=>`<div class="row"><span>${esc(d)}</span><button class="btn sec" style="width:auto;padding:6px 12px" onclick="if(confirm('Remove?')){db.dims.splice(${i},1);save();render()}">Remove</button></div>`).join('')}<div style="display:flex;gap:8px;margin-top:10px"><input id="nd" placeholder="New dimension"><button class="btn" style="width:auto" onclick="const v=$('nd').value.trim();if(v){db.dims.push(v);save();render()}">Add</button></div></div>
+ <div class="card"><h2>Backup</h2><button class="btn" onclick="exp()" style="margin-bottom:8px">Export JSON</button><input type="file" id="f" accept=".json" onchange="imp(this.files[0])"><div class="sub" style="margin-top:6px">Export regularly. Your data lives only on this device.</div></div>`}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='life-mosaic-'+dk(new Date())+'.json';a.click()}
+function imp(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.days||!x.dims)throw 0;if(confirm('Replace current data with this backup?')){db=x;save();render()}}catch(e){alert('Invalid backup file')}};r.readAsText(f)}
+db=Object.assign({alarms:[],quotes:[],focus:{},limit:0,block:false},db);
+const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const PL=n=>(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins[n])||null;
+const QUOTES=["Small steps, every day.","Discipline is choosing what you want most over what you want now.","We are made of star-stuff. — Carl Sagan","Done is better than perfect.","Your attention is your most valuable currency.","Rest is productive.","Start where you are. Use what you have.","What you do daily matters more than what you do occasionally."];
+const dayQ=()=>{const a=QUOTES.concat(db.quotes);return a[Math.floor(Date.now()/864e5)%a.length]};
+const FACES=['😞','🙁','😐','🙂','🤩'],SCOL=['#e5484d','#e5484d','#ef6a2f','#ef6a2f','#ff8a1f','#ff8a1f','#ffa63d','#ffa63d','#ffc766','#ffc766'];
+const SW=q=>!q?'Tap a number':q<=3?'Poor':q<=6?'Okay':q<=8?'Good':'Great';
+const nowT=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function copyY(){const y=new Date(date+'T00:00');y.setDate(y.getDate()-1);const e=db.days[dk(y)];if(e&&e.r){draft.r={...e.r};render()}else alert('No entry for yesterday')}
+function vLog(){
+ if(!draft)load();const s=draft.sleep,d=dur(s);
+ const chips=(arr,k)=>arr.map(t=>`<button class="ch ${s[k]==t?'s':''}" onclick="draft.sleep.${k}='${t}';render()">${t}</button>`).join('');
+ return `<h1>Log</h1>
+ <div class="card"><label>Date</label><input type="date" value="${date}" max="${dk(new Date())}" onchange="date=this.value;load();render()"><button class="btn sec" style="margin-top:8px" onclick="copyY()">Copy yesterday's ratings</button></div>
+ <div class="card"><h2>How did you sleep?</h2><div class="q10">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button style="${s.q==v?`background:${SCOL[v-1]};color:#120a02;border-color:${SCOL[v-1]}`:''}" onclick="draft.sleep.q=${v};render()">${v}</button>`).join('')}</div>
+ <div class="sub" style="text-align:center;margin:6px 0 12px">${s.q?s.q+'/10 · ':''}${SW(s.q)}</div>
+ <div class="g2" style="margin-bottom:12px"><button class="btn sec" onclick="draft.sleep.bed=nowT();render()">🌙 Bedtime now</button><button class="btn sec" onclick="draft.sleep.wake=nowT();render()">☀️ Woke up now</button></div>
+ <label>Bedtime</label><div class="chs">${chips(['22:00','22:30','23:00','23:30','00:00'],'bed')}<input type="time" value="${s.bed||''}" onchange="draft.sleep.bed=this.value;render()"></div>
+ <label style="margin-top:10px">Wake-up</label><div class="chs">${chips(['05:30','06:00','06:30','07:00','07:30'],'wake')}<input type="time" value="${s.wake||''}" onchange="draft.sleep.wake=this.value;render()"></div>
+ <div class="row"><span>Slept</span><b>${fh(d)}</b></div></div>
+ <div class="card"><h2>Rate your day</h2>${db.dims.map((n,i)=>`<div class="row"><span>${esc(n)}</span><span class="st">${FACES.map((f,j)=>`<button class="${(draft.r[n]||0)==j+1?'s':''}" onclick="rate(${i},${j+1})">${f}</button>`).join('')}</span></div>`).join('')}</div>
+ <div class="card"><label>Note</label><textarea rows="3" oninput="draft.note=this.value">${esc(draft.note)}</textarea></div>
+ <button class="btn" onclick="saveDay()">Save</button>`}
+let rs=null;
+async function loadReels(){const p=PL('ReelGuard');if(!p)return;try{rs=await p.getStats()}catch(e){rs={enabled:false,days:Array(7).fill({d:'00000000',ig:0,yt:0})}}if(tab=='reels'||tab=='home')render()}
+function syncCfg(){const g=PL('ReelGuard');if(g)g.setConfig({limit:db.limit,block:db.block})}
+function vHome(){
+ const t=db.days[dk(new Date())]||{},f=db.focus[dk(new Date())]||0,tod=rs?rs.days[0].ig+rs.days[0].yt:'—';
+ return `<h1>Hello 👋</h1><div class="card" style="border-color:#ff7a1a55"><div class="sub">Quote of the day</div><div style="font-size:17px;margin-top:6px">“${esc(dayQ())}”</div></div>
+ <div class="g2"><div class="card"><div class="big">${fh(dur(t.sleep))}</div><div class="sub">Sleep logged today</div></div><div class="card"><div class="big">${f}m</div><div class="sub">Focus today</div></div>
+ <div class="card"><div class="big">${tod}</div><div class="sub">Reels + Shorts today</div></div><div class="card"><div class="big">${db.alarms.length}</div><div class="sub">Active reminders</div></div></div>
+ ${t.r||t.sleep?'':`<button class="btn" onclick="go('log')">Check in now</button>`}`}
+let fm=25,fEnd=null,fLeft=null,fT=null;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function cancelFN(){const p=PL('LocalNotifications');if(p)p.cancel({notifications:[{id:9001}]}).catch(()=>{})}
+function fStart(){fEnd=Date.now()+(fLeft!=null?fLeft:fm*60)*1000;fLeft=null;const p=PL('LocalNotifications');
+ if(p)p.schedule({notifications:[{id:9001,title:'⏱️ Focus complete',body:'Great work. Take a break.',channelId:'alarm',schedule:{at:new Date(fEnd),allowWhileIdle:true}}]}).catch(()=>{});
+ const g=PL('ReelGuard');if(g)g.setConfig({limit:db.limit,block:true});fT=setInterval(fTick,500);fTick();render()}
+function fStop(){clearInterval(fT);fT=null;fEnd=null;cancelFN();syncCfg()}
+function fTick(){const s=Math.max(0,Math.round((fEnd-Date.now())/1000)),el=$('ft');if(el)el.textContent=fmt(s);
+ if(s<=0){const k=dk(new Date());db.focus[k]=(db.focus[k]||0)+fm;save();clearInterval(fT);fT=null;fEnd=null;fLeft=null;syncCfg();navigator.vibrate&&navigator.vibrate([300,100,300]);render()}}
+function fPause(){fLeft=Math.max(0,Math.round((fEnd-Date.now())/1000));fStop();render()}
+function fReset(){fLeft=null;fStop();render()}
+function vFocus(){const run=fEnd!=null,left=run?Math.max(0,Math.round((fEnd-Date.now())/1000)):fLeft!=null?fLeft:fm*60;
+ return `<h1>Focus</h1><div class="card" style="text-align:center"><div id="ft" style="font-size:64px;font-weight:700;color:var(--a);font-variant-numeric:tabular-nums">${fmt(left)}</div>
+ <div class="seg" style="margin:12px 0">${[15,25,50].map(m=>`<button class="${fm==m?'on':''}" onclick="if(!fEnd){fm=m;fLeft=null;render()}">${m}m</button>`).join('')}</div>
+ ${run?`<button class="btn sec" onclick="fPause()">Pause</button>`:`<button class="btn" onclick="fStart()">${fLeft!=null?'Resume':'Start focus'}</button>`}
+ <button class="btn sec" style="margin-top:8px" onclick="fReset()">Reset</button>
+ <div class="sub" style="margin-top:10px">${NATIVE?'Reels & Shorts are blocked while the timer runs.':'Install the APK to block Reels & Shorts during focus.'}</div></div>
+ <div class="card"><div class="big">${db.focus[dk(new Date())]||0} min</div><div class="sub">Focused today</div></div>`}
+function vReels(){
+ if(!NATIVE||!PL('ReelGuard'))return `<h1>Reels Guard</h1><div class="card">This works in the installed Android app (APK). In a browser it is only a preview.</div>`;
+ if(!rs)return `<h1>Reels Guard</h1><div class="card">Loading…</div>`;
+ const d=rs.days,mx=Math.max(20,...d.map(x=>x.ig+x.yt));
+ return `<h1>Reels Guard</h1>${rs.enabled?'':`<div class="card" style="border-color:#e5484d"><b>Turn it on</b><div class="sub" style="margin:6px 0 10px">Settings → Accessibility → Installed apps → Life Mosaic Reel Guard → On. If it is greyed out, see the guide step about "Allow restricted settings".</div><button class="btn" onclick="PL('ReelGuard').openSettings()">Open settings</button></div>`}
+ <div class="g2"><div class="card"><div class="big">${d[0].ig}</div><div class="sub">Instagram Reels today</div></div><div class="card"><div class="big">${d[0].yt}</div><div class="sub">YouTube Shorts today</div></div></div>
+ <div class="card"><h2>Last 7 days</h2>${d.slice().reverse().map(x=>`<div class="row"><span style="width:44px">${x.d.slice(6)}/${x.d.slice(4,6)}</span><div style="flex:1;height:8px;background:var(--c2);border-radius:4px;overflow:hidden"><div style="width:${(x.ig+x.yt)/mx*100}%;height:100%;background:var(--a)"></div></div><b>${x.ig+x.yt}</b></div>`).join('')}</div>
+ <div class="card"><h2>Daily limit (0 = off)</h2><input type="number" min="0" value="${db.limit}" onchange="db.limit=+this.value||0;save();syncCfg()">
+ <div class="row"><span>Block Reels & Shorts completely</span><button class="ch ${db.block?'s':''}" onclick="db.block=!db.block;save();syncCfg();render()">${db.block?'ON':'OFF'}</button></div>
+ <div class="sub">Over the limit (or blocked), Reels/Shorts send you to the home screen. Counts are approximate.</div></div>`}
+async function sched(a){const p=PL('LocalNotifications');if(!p)return;
+ try{await p.requestPermissions();await p.createChannel({id:'alarm',name:'Alarms',importance:5,vibration:true,visibility:1});
+ const[h,m]=a.t.split(':').map(Number);await p.schedule({notifications:[{id:a.id,title:'⏰ '+a.l,body:'Time to check in ✨',channelId:'alarm',schedule:{on:{hour:h,minute:m},allowWhileIdle:true}}]})}
+ catch(e){alert('Could not schedule: '+(e.message||e))}}
+async function addAlarm(){const a={id:Date.now()%1e8,t:$('at').value,l:$('al').value.trim()||'Reminder'};db.alarms.push(a);save();await sched(a);render()}
+function delAlarm(i){const a=db.alarms.splice(i,1)[0];save();const p=PL('LocalNotifications');if(p&&a)p.cancel({notifications:[{id:a.id}]}).catch(()=>{});render()}
+function vMore(){return `<h1>More</h1>
+ <div class="card"><h2>Reminders & alarms</h2>${db.alarms.map((a,i)=>`<div class="row"><span><b>${a.t}</b> ${esc(a.l)}</span><button class="btn sec" style="width:auto;padding:6px 12px" onclick="delAlarm(${i})">Delete</button></div>`).join('')||'<div class="sub">No reminders yet</div>'}
+ <div class="g2" style="margin-top:10px"><input type="time" id="at" value="22:30"><input id="al" placeholder="Label (e.g. Bedtime)"></div><button class="btn" style="margin-top:8px" onclick="addAlarm()">Add daily reminder</button>
+ <div class="sub" style="margin-top:6px">${NATIVE?'Rings as a loud notification, even when the app is closed.':'Reminders only fire in the installed APK.'}</div></div>
+ <div class="card"><h2>My quotes</h2>${db.quotes.map((q,i)=>`<div class="row"><span>${esc(q)}</span><button class="btn sec" style="width:auto;padding:6px 12px" onclick="db.quotes.splice(${i},1);save();render()">✕</button></div>`).join('')}
+ <div style="display:flex;gap:8px;margin-top:8px"><input id="nq" placeholder="Add your own quote"><button class="btn" style="width:auto" onclick="const v=$('nq').value.trim();if(v){db.quotes.push(v);save();render()}">Add</button></div></div>
+ <button class="btn sec" style="margin-bottom:10px" onclick="go('mosaic')">🔥 Year mosaic</button><button class="btn sec" onclick="go('data')">⚙️ Settings & backup</button>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadReels()});
+if(NATIVE){const p=PL('LocalNotifications');if(p){p.requestPermissions().catch(()=>{});p.createChannel({id:'alarm',name:'Alarms',importance:5,vibration:true,visibility:1}).catch(()=>{})}syncCfg();loadReels()}
+load();render();
+</script></body></html>
